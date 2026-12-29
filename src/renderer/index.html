@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://localhost:5173" />
+  <title>MultiCord</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <header class="brand">
+        <div class="logo" aria-hidden="true">M</div>
+        <span class="brand-name">MultiCord</span>
+        <button class="icon-btn" id="toggleSidebar" aria-label="Collapse sidebar" title="Collapse sidebar (Ctrl+\)">&#171;</button>
+      </header>
+
+      <div class="section-label">
+        <span>Accounts</span>
+        <span class="count" id="count"></span>
+      </div>
+      <nav class="accounts" id="accounts" aria-label="Accounts"></nav>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary btn-block" id="addAccount" title="Add account (Ctrl+N)" aria-label="Add account">
+          <span class="plus" aria-hidden="true">+</span><span class="label">Add account</span><kbd>Ctrl N</kbd>
+        </button>
+        <button class="btn btn-ghost btn-block" id="openSettings" title="Extensions &amp; settings (Ctrl+,)" aria-label="Extensions and settings">
+          <span class="gear" aria-hidden="true">&#9881;</span><span class="label">Extensions</span><kbd>Ctrl ,</kbd>
+        </button>
+      </div>
+    </aside>
+
+    <main class="content" id="content"></main>
+  </div>
+
+  <!-- Add account -->
+  <div class="modal" id="addModal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+      <h3 id="addTitle">Add account</h3>
+      <p class="muted">Each account gets its own isolated login, so you can stay signed in to several at once.</p>
+      <label for="acctName">Account name</label>
+      <input type="text" id="acctName" maxlength="40" autocomplete="off" spellcheck="false" />
+      <div class="dialog-actions">
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn btn-primary" id="addConfirm">Add account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename -->
+  <div class="modal" id="renameModal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+      <h3 id="renameTitle">Rename account</h3>
+      <label for="renameInput">Account name</label>
+      <input type="text" id="renameInput" maxlength="40" autocomplete="off" spellcheck="false" />
+      <div class="dialog-actions">
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn btn-primary" id="renameConfirm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <h3 id="confirmTitle"></h3>
+      <p class="muted" id="confirmText"></p>
+      <div class="dialog-actions">
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="dialog dialog-wide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="dialog-head">
+        <h3 id="settingsTitle">Extensions &amp; settings</h3>
+        <button class="icon-btn" data-close aria-label="Close">&#10005;</button>
+      </div>
+
+      <section>
+        <h4>General</h4>
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-title">Keep running in the system tray</div>
+            <div class="muted">Minimizing or closing hides MultiCord to the tray, so unread counts and notifications keep working. Use the tray icon to reopen or quit.</div>
+          </div>
+          <button class="switch" id="setTray" role="switch" aria-checked="true" aria-label="Keep running in the system tray"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-title">Windows notifications</div>
+            <div class="muted">Show a notification when an account gets new messages. Clicking it opens that account.</div>
+          </div>
+          <button class="switch" id="setNotify" role="switch" aria-checked="true" aria-label="Windows notifications"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-title">Start with Windows</div>
+            <div class="muted">Launches hidden in the tray when you sign in.</div>
+            <div class="hint" id="startupHint" hidden>Only available in the installed app, not in development.</div>
+          </div>
+          <button class="switch" id="setStartup" role="switch" aria-checked="false" aria-label="Start with Windows"></button>
+        </div>
+      </section>
+
+      <section>
+        <h4>Accounts</h4>
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-title">Go to discord.com</div>
+            <div class="muted">Every account opens <code>https://discord.com</code> when it is created and at each launch. Use this to send all of them back there now.</div>
+          </div>
+          <button class="btn" id="homeAll">Go to discord.com</button>
+        </div>
+      </section>
+
+      <section>
+        <h4>Chrome extensions</h4>
+        <p class="muted">
+          Add unpacked extension folders (the folder containing <code>manifest.json</code>).
+          Every enabled extension loads into every account, so they all work together.
+          Each account keeps its own copy of an extension's data and settings.
+        </p>
+        <div class="field-row" id="extAccountRow">
+          <label for="extAccount">Open extension pages in account</label>
+          <select id="extAccount"></select>
+        </div>
+        <ul class="ext-list" id="extList"></ul>
+        <div class="row">
+          <button class="btn btn-primary" id="addExt">Add extension folder&hellip;</button>
+          <button class="btn" id="reloadExt">Reload extensions</button>
+        </div>
+        <p class="hint">
+          Extensions run inside Electron, which supports content scripts and most background features.
+          There is no toolbar, so use "Open settings" and "Open popup" to reach an extension's own pages.
+          Adding, removing or toggling one reloads your Discord pages.
+        </p>
+      </section>
+
+      <section>
+        <h4>Keyboard shortcuts</h4>
+        <dl class="shortcuts">
+          <dt><kbd>Ctrl</kbd> <kbd>1</kbd>&ndash;<kbd>9</kbd></dt><dd>Switch to account 1&ndash;9</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>Tab</kbd></dt><dd>Next account (add <kbd>Shift</kbd> for previous)</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>N</kbd></dt><dd>Add account</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>H</kbd></dt><dd>Send the current account to discord.com</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>\</kbd></dt><dd>Collapse or expand the sidebar</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>,</kbd></dt><dd>Open this window</dd>
+          <dt>Extension keys</dt><dd>An extension's own shortcuts work too and take priority. They are listed under each extension above.</dd>
+        </dl>
+      </section>
+
+      <div class="dialog-actions">
+        <button class="btn btn-primary" data-close>Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account context menu -->
+  <div class="menu" id="ctxMenu" role="menu" hidden>
+    <button role="menuitem" data-action="rename">Rename</button>
+    <button role="menuitem" data-action="home">Go to discord.com</button>
+    <button role="menuitem" data-action="reload">Reload page</button>
+    <button role="menuitem" data-action="clear">Log out &amp; clear session</button>
+    <hr />
+    <button role="menuitem" data-action="remove" class="danger">Remove account</button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./renderer.ts"></script>
+</body>
+</html>
